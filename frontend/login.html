@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindGuard — Log In</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Lato:wght@300;400;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --teal: #0097a7;
+            --teal-light: #e0f7fa;
+            --teal-mid: #b2ebf2;
+            --teal-dark: #006978;
+            --bg: #f4fafc;
+            --white: #ffffff;
+            --border: #d8eef3;
+            --text: #1a3a42;
+            --text-mid: #4a7a87;
+            --text-soft: #8fbfcc;
+            --shadow-sm: 0 4px 14px rgba(0, 151, 167, 0.1);
+            --shadow-md: 0 10px 30px rgba(0, 151, 167, 0.15);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --font: 'Nunito', sans-serif;
+            --body: 'Lato', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--body);
+            background: linear-gradient(135deg, #e0f7fa 0%, #ffffff 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 400px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(255, 255, 255, 0.6);
+            border-radius: var(--radius);
+            padding: 40px 30px;
+            box-shadow: var(--shadow-md);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .brand-ico {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--teal), #00bcd4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 12px rgba(0, 151, 167, .3);
+            margin: 0 auto 15px;
+        }
+
+        h1 {
+            font-family: var(--font);
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--text);
+            margin-bottom: 5px;
+        }
+
+        h1 span {
+            color: var(--teal);
+        }
+
+        p.subtitle {
+            font-size: 14px;
+            color: var(--text-mid);
+            margin-bottom: 30px;
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--teal-light);
+            border-radius: 100px;
+            padding: 4px;
+            margin-bottom: 25px;
+        }
+
+        .tab {
+            flex: 1;
+            font-family: var(--font);
+            font-weight: 800;
+            font-size: 13px;
+            padding: 10px 0;
+            border-radius: 100px;
+            cursor: pointer;
+            color: var(--text-mid);
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: var(--white);
+            color: var(--teal-dark);
+            box-shadow: 0 2px 8px rgba(0, 151, 167, 0.15);
+        }
+
+        .form-section {
+            display: none;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .form-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 16px;
+        }
+
+        .input-group label {
+            display: block;
+            font-family: var(--font);
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text-mid);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: var(--body);
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--teal);
+            background: var(--white);
+            box-shadow: 0 0 0 3px rgba(0, 151, 167, 0.1);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--teal), #00bcd4);
+            color: #fff;
+            font-family: var(--font);
+            font-size: 15px;
+            font-weight: 800;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0, 151, 167, 0.3);
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 151, 167, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .error-msg {
+            color: var(--red, #ff6b6b);
+            font-size: 13px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .otp-section {
+            text-align: center;
+        }
+
+        .phone-prefix {
+            display: flex;
+            align-items: center;
+            background: var(--bg);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .phone-prefix:focus-within {
+            border-color: var(--teal);
+            background: var(--white);
+            box-shadow: 0 0 0 3px rgba(0, 151, 167, 0.1);
+        }
+
+        .prefix-span {
+            padding: 14px 12px;
+            font-weight: 700;
+            color: var(--text-mid);
+            background: var(--teal-light);
+            border-right: 1.5px solid var(--border);
+        }
+
+        .phone-prefix input {
+            border: none;
+            background: transparent;
+            padding-left: 12px;
+        }
+
+        .phone-prefix input:focus {
+            box-shadow: none;
+            background: transparent;
+        }
+
+        /* DISCLAIMER GATE */
+        .disclaimer-gate {
+            position: fixed;
+            inset: 0;
+            background: rgba(26, 35, 50, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .disclaimer-gate.active {
+            display: flex;
+        }
+
+        .gate-box {
+            background: var(--white);
+            border-radius: var(--radius);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        .gate-ico {
+            font-size: 40px;
+            margin-bottom: 20px;
+        }
+
+        .gate-ttl {
+            font-family: var(--font);
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--text);
+            margin-bottom: 15px;
+        }
+
+        .gate-msg {
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-mid);
+            margin-bottom: 30px;
+            text-align: left;
+        }
+
+        .gate-actions {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn-decline {
+            flex: 1;
+            padding: 14px;
+            border-radius: var(--radius-sm);
+            background: #f1f5f9;
+            color: #64748b;
+            font-family: var(--font);
+            font-weight: 800;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-decline:hover {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .btn-agree {
+            flex: 2;
+            padding: 14px;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--teal), #00bcd4);
+            color: #fff;
+            font-family: var(--font);
+            font-weight: 800;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 151, 167, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- MANDATORY DISCLAIMER GATE -->
+    <div class="disclaimer-gate" id="disclaimer-gate">
+        <div class="gate-box">
+            <div class="gate-ico">⚠️</div>
+            <div class="gate-ttl">Important Disclaimer & Consent</div>
+            <div class="gate-msg">
+                MindGuard is an AI-powered wellness screening tool designed for informational purposes only.
+                <br><br>
+                <strong>Please note:</strong>
+                <ul style="margin-top: 10px; margin-left: 20px;">
+                    <li>It is NOT a medical device.</li>
+                    <li>It does NOT provide clinical diagnoses.</li>
+                    <li>It is NOT a replacement for professional psychiatric care.</li>
+                </ul>
+                <br>
+                By clicking "I Understand & Agree", you acknowledge that you are using this tool at your own risk and
+                discretion.
+            </div>
+            <div class="gate-actions">
+                <button class="btn-decline" onclick="declineDisclaimer()">Decline</button>
+                <button class="btn-agree" onclick="agreeDisclaimer()">I Understand & Agree</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="login-container">
+        <div class="brand-ico">🧠</div>
+        <h1>Mind<span>Guard</span></h1>
+        <p class="subtitle">Secure access to your mental wellness</p>
+
+        <div class="tabs">
+            <div class="tab" id="tab-login" onclick="switchTab('login')">Existing User</div>
+            <div class="tab active" id="tab-signup" onclick="switchTab('signup')">New User</div>
+        </div>
+
+        <!-- SIGN UP FLOW -->
+        <div id="section-signup" class="form-section active">
+            <div class="error-msg" id="err-signup"></div>
+
+            <div class="input-group">
+                <label>Phone Number</label>
+                <div class="phone-prefix">
+                    <span class="prefix-span">+91</span>
+                    <input type="tel" id="signup-phone" placeholder="Enter 10-digit number" maxlength="10">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="signup-pass" placeholder="Create a password">
+            </div>
+
+            <button class="btn-primary" onclick="requestOTP()">Send OTP</button>
+        </div>
+
+        <!-- OTP FLOW -->
+        <div id="section-otp" class="form-section otp-section">
+            <h3 style="margin-bottom: 10px; color: var(--teal-dark);">Verify Number</h3>
+            <p style="font-size: 13px; color: var(--text-mid); margin-bottom: 20px;">
+                We've sent a code to <br><strong id="otp-phone-display"></strong>
+            </p>
+
+            <div class="error-msg" id="err-otp"></div>
+
+            <div class="input-group" style="text-align: center;">
+                <input type="text" id="otp-input" placeholder="Enter 6-digit OTP" maxlength="6"
+                    style="text-align: center; font-size: 18px; letter-spacing: 4px; font-weight: bold;">
+                <p style="font-size: 11px; margin-top: 8px; color: #888;">(Check your SMS for the 6-digit code)</p>
+            </div>
+
+            <button class="btn-primary" onclick="verifyOTP()">Verify & Finish</button>
+            <div style="margin-top: 15px;">
+                <a href="#" onclick="switchTab('signup')"
+                    style="font-size: 12px; color: var(--teal); font-weight: 700; text-decoration: none;">&larr; Back to
+                    Sign Up</a>
+            </div>
+        </div>
+
+        <!-- LOG IN FLOW -->
+        <div id="section-login" class="form-section">
+            <div class="error-msg" id="err-login"></div>
+
+            <div class="input-group">
+                <label>Phone Number</label>
+                <div class="phone-prefix">
+                    <span class="prefix-span">+91</span>
+                    <input type="tel" id="login-phone" placeholder="Enter 10-digit number" maxlength="10">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="login-pass" placeholder="Enter your password">
+            </div>
+
+            <button class="btn-primary" onclick="loginUser()">Log In</button>
+            <button class="btn-decline" style="width: 100%; margin-top: 10px;" onclick="window.location.href='index.html'">Skip Login (Local Test)</button>
+            <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <p style="font-size: 11px; color: var(--text-soft); margin-bottom: 8px;">Having technical issues?</p>
+                <a href="#" onclick="hardReset()"
+                    style="font-size: 12px; color: var(--text-mid); text-decoration: underline; font-weight: 600;">Clear
+                    Session & Restart</a>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Initialize Supabase
+        const SUPABASE_URL = 'https://pmthguxebrxlponlmuhv.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtdGhndXhlYnJ4bHBvbmxtdWh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI4MTM5MzQsImV4cCI6MjA4ODM4OTkzNH0.4sU-0mjvFulPcEXuDnqkvoFwN8KFt7E2fxwaBrf_0BQ';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Disclaimer logic
+        function checkDisclaimer() {
+            if (!localStorage.getItem('mg_disclaimer_accepted')) {
+                document.getElementById('disclaimer-gate').classList.add('active');
+            }
+        }
+
+        async function agreeDisclaimer() {
+            localStorage.setItem('mg_disclaimer_accepted', 'true');
+            document.getElementById('disclaimer-gate').classList.remove('active');
+
+            // Proactively redirect if already logged in
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                window.location.href = 'index.html';
+            }
+        }
+
+        function declineDisclaimer() {
+            // Redirect away
+            window.location.href = 'https://www.google.com';
+        }
+
+        // Redirect if already logged in - using onAuthStateChange for better persistence
+        async function initAuth() {
+            checkDisclaimer();
+
+            // Check for explicit reset error in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('force_reset') === '1') {
+                console.log("Forcing full session reset...");
+                localStorage.clear();
+                sessionStorage.clear();
+                await supabaseClient.auth.signOut();
+                showError('err-login', 'Your connection was reset for security. Please log in fresh.');
+            } else if (urlParams.get('error') === 'session_reset') {
+                showError('err-login', 'Your session was reset due to a technical error. Please log in again.');
+            }
+
+            // Initial check
+            supabaseClient.auth.getSession().then(({ data: { session }, error }) => {
+                if (error && (error.message.toLowerCase().includes('jwt') || error.message.toLowerCase().includes('malformed'))) {
+                    console.error("Session corruption detected on login page. Force signing out.");
+                    supabaseClient.auth.signOut().then(() => {
+                        localStorage.clear();
+                        sessionStorage.clear();
+                    });
+                    return;
+                }
+
+                if (session && localStorage.getItem('mg_disclaimer_accepted')) {
+                    window.location.href = 'index.html';
+                }
+            });
+
+            // Listen for changes (handles hydration/async loading)
+            supabaseClient.auth.onAuthStateChange((event, session) => {
+                if (event === 'SIGNED_IN' && localStorage.getItem('mg_disclaimer_accepted')) {
+                    window.location.href = 'index.html';
+                }
+            });
+        }
+        initAuth();
+
+        async function hardReset() {
+            if (confirm("This will clear your current session and restart the application. Continue?")) {
+                await supabaseClient.auth.signOut();
+                localStorage.removeItem('mg_disclaimer_accepted');
+                sessionStorage.clear();
+                window.location.href = 'login.html';
+            }
+        }
+
+        function showError(id, msg) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+
+        function hideErrors() {
+            document.querySelectorAll('.error-msg').forEach(el => el.style.display = 'none');
+        }
+
+        // Helper to normalize phone numbers
+        function formatPhone(val) {
+            let cleaned = val.replace(/\D/g, '');
+            if (cleaned.startsWith('91') && cleaned.length === 12) {
+                return '+' + cleaned;
+            }
+            return '+91' + cleaned;
+        }
+
+        function switchTab(tab) {
+            hideErrors();
+
+            document.getElementById('tab-login').classList.remove('active');
+            document.getElementById('tab-signup').classList.remove('active');
+
+            document.getElementById('section-signup').classList.remove('active');
+            document.getElementById('section-login').classList.remove('active');
+            document.getElementById('section-otp').classList.remove('active');
+
+            document.getElementById('tab-' + tab).classList.add('active');
+            document.getElementById('section-' + tab).classList.add('active');
+        }
+
+        // Request OTP (Sign Up or Password Reset)
+        async function requestOTP() {
+            hideErrors();
+            const errId = 'err-signup';
+            const phoneInput = document.getElementById('signup-phone').value.trim();
+            const passVal = document.getElementById('signup-pass').value.trim();
+
+            if (!phoneInput) {
+                return showError(errId, 'Please enter a phone number.');
+            }
+            if (passVal.length < 6) {
+                return showError(errId, 'Password must be at least 6 characters.');
+            }
+
+            const fullPhone = formatPhone(phoneInput);
+
+            try {
+                // Use signInWithOtp which works for both new and existing users
+                const { error } = await supabaseClient.auth.signInWithOtp({
+                    phone: fullPhone
+                });
+
+                if (error) throw error;
+
+                // Save phone and password for verification step
+                sessionStorage.setItem('mg_verify_phone', fullPhone);
+                sessionStorage.setItem('mg_verify_pass', passVal);
+
+                // Show OTP section
+                document.getElementById('section-signup').classList.remove('active');
+                document.getElementById('section-login').classList.remove('active');
+                document.getElementById('tab-signup').classList.remove('active');
+                document.getElementById('tab-login').classList.remove('active');
+
+                document.getElementById('otp-phone-display').textContent = fullPhone;
+                document.getElementById('section-otp').classList.add('active');
+
+            } catch (err) {
+                showError(errId, err.message || 'Failed to send OTP.');
+            }
+        }
+
+        // Verify OTP
+        async function verifyOTP() {
+            hideErrors();
+            const otp = document.getElementById('otp-input').value.trim();
+            const phone = sessionStorage.getItem('mg_verify_phone');
+
+            if (otp.length < 6) {
+                return showError('err-otp', 'Please enter the 6-digit OTP.');
+            }
+
+            try {
+                const { data, error } = await supabaseClient.auth.verifyOtp({
+                    phone: phone,
+                    token: otp,
+                    type: 'sms'
+                });
+
+                if (error) throw error;
+
+                // After successful OTP verification, update the password
+                const pass = sessionStorage.getItem('mg_verify_pass');
+                if (pass) {
+                    const { error: passErr } = await supabaseClient.auth.updateUser({
+                        password: pass
+                    });
+                    if (passErr) console.error('Error setting password:', passErr.message);
+                    sessionStorage.removeItem('mg_verify_pass');
+                }
+
+                // Redirect on success
+                if (data.session) {
+                    window.location.href = 'index.html';
+                }
+            } catch (err) {
+                showError('err-otp', err.message || 'Invalid OTP. Please try again.');
+            }
+        }
+
+        // Log In button (Phone + Password, no OTP)
+        async function loginUser() {
+            hideErrors();
+            const phoneInput = document.getElementById('login-phone').value.trim();
+            const passVal = document.getElementById('login-pass').value.trim();
+
+            if (!phoneInput || !passVal) {
+                return showError('err-login', 'Please enter both phone and password.');
+            }
+
+            const fullPhone = formatPhone(phoneInput);
+
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    phone: fullPhone,
+                    password: passVal
+                });
+
+                if (error) throw error;
+
+                // If successful, onAuthStateChange will trigger redirect
+            } catch (err) {
+                let msg = err.message || 'Login failed. Check credentials.';
+                if (msg.includes('Invalid login credentials')) {
+                    msg = 'Invalid credentials. If you signed up via OTP before, please use the "New User" tab to set a password.';
+                }
+                showError('err-login', msg);
+            }
+        }
+    </script>
+</body>
+
+</html>

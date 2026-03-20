@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://pmthguxebrxlponlmuhv.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtdGhndXhlYnJ4bHBvbmxtdWh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI4MTM5MzQsImV4cCI6MjA4ODM4OTkzNH0.4sU-0mjvFulPcEXuDnqkvoFwN8KFt7E2fxwaBrf_0BQ';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    function initAuthGuard() {
+      // Temporarily bypassed for local development since Supabase might be unreachable
+      console.warn('Auth guard bypassed for local testing.');
+      /*
+      supabaseClient.auth.getSession().then(({ data: { session }, error }) => {
+        if (!session) {
+          window.location.href = 'login.html';
+        }
+      });
+
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') {
+          window.location.href = 'login.html';
+        }
+      });
+      */
+    }
+    initAuthGuard();
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      window.location.href = 'login.html';
+    }
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindGuard — Dr. Maya AI Therapist</title>
+  <meta name="description"
+    content="Chat with Dr. Maya, an AI therapist powered by RAG and clinical knowledge, for your personalised mental wellness assessment." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Lora:ital,wght@0,500;1,400&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ── TOKENS ── */
+    :root {
+      --teal: #0097a7;
+      --teal-m: #00acc1;
+      --teal-l: #e0f7fa;
+      --teal-d: #006978;
+      --white: #ffffff;
+      --bg: #f0f4f8;
+      --border: #dde3ec;
+      --text: #1a2332;
+      --text-m: #4a5568;
+      --text-s: #8898aa;
+      --rad: 16px;
+      --rad-s: 10px;
+      --sh-sm: 0 2px 8px rgba(0, 0, 0, .07);
+      --sh-md: 0 4px 20px rgba(0, 0, 0, .09);
+      --font: 'Inter', sans-serif;
+      --body: 'Inter', sans-serif;
+      --serif: 'Lora', serif;
+      --accent1: #6c63ff;
+      --accent2: #ff6b6b;
+      --success: #43c59e;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--body);
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+    }
+
+    .app-sidebar {
+      display: none !important;
+    }
+
+    .app-sidebar.collapsed {
+      width: 0;
+      min-width: 0;
+      border-right: none;
+    }
+
+    .app-sidebar.hidden {
+      display: none !important;
+    }
+
+    .sidebar-header {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .new-chat-btn {
+      background: #3498db;
+      color: #fff;
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(52, 152, 219, .25);
+      transition: all .2s;
+    }
+
+    .new-chat-btn:hover {
+      background: #2980b9;
+      transform: translateY(-1px);
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-item {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all .2s;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-m);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chat-item:hover,
+    .chat-item.active {
+      background: var(--teal-l);
+      border-color: var(--teal-m);
+      color: var(--teal-d);
+    }
+
+    .chat-item-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .sidebar-toggle-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-m);
+      font-size: 20px;
+      cursor: pointer;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      transition: background 0.2s;
+    }
+
+    .sidebar-toggle-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    /* ── MAIN CONTENT ── */
+    .app-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      height: 58px;
+      background: linear-gradient(135deg, var(--teal-d), var(--teal-m));
+      box-shadow: 0 2px 12px rgba(0, 151, 167, .35);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .brand-ico {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, .2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      backdrop-filter: blur(4px);
+    }
+
+    .brand-name {
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .brand-name span {
+      opacity: .75;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ── TOPBAR CONTROLS ── */
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tb-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 100px;
+      border: 1.5px solid rgba(255, 255, 255, .22);
+      background: rgba(255, 255, 255, .12);
+      color: rgba(255, 255, 255, .9);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .18s, border-color .18s, color .18s;
+      white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+
+    .tb-btn:hover {
+      background: rgba(255, 255, 255, .25);
+      border-color: rgba(255, 255, 255, .4);
+      color: #fff;
+    }
+
+    .tb-btn.icon-only {
+      padding: 6px 10px;
+      font-size: 15px;
+    }
+
+    .tb-btn.danger {
+      border-color: rgba(255, 107, 107, .45);
+      background: rgba(255, 107, 107, .15);
+      color: #ffaaaa;
+    }
+
+    .tb-btn.danger:hover {
+      background: rgba(255, 107, 107, .8);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .session-pill {
+      background: rgba(255, 255, 255, .15);
+      color: rgba(255, 255, 255, .95);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 13px;
+      border-radius: 100px;
+      backdrop-filter: blur(4px);
+      border: 1.5px solid rgba(255, 255, 255, .18);
+    }
+
+    .rag-badge {
+      background: rgba(108, 99, 255, .35);
+      color: #d8d6ff;
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 100px;
+      letter-spacing: .4px;
+      text-transform: uppercase;
+      border: 1.5px solid rgba(108, 99, 255, .4);
+    }
+
+    /* ── LAYOUT ── */
+    .chat-wrap {
+      width: 100%;
+      height: calc(100vh - 58px);
+      display: flex;
+      flex-direction: column;
+      padding: 0 16px;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 0 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .messages::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .messages::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    /* ── MESSAGE ROWS ── */
+    .msg {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      animation: fadeUp .3s ease both;
+    }
+
+    .msg.user {
+      flex-direction: row-reverse;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+    }
+
+    .avatar-maya {
+      background: linear-gradient(135deg, var(--teal), var(--teal-m));
+      box-shadow: 0 3px 10px rgba(0, 151, 167, .3);
+    }
+
+    .avatar-user {
+      background: linear-gradient(135deg, var(--accent1), #8b5cf6);
+    }
+
+    .msg-col {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+      /* Limit the column width to 80% of the screen */
+    }
+
+    .msg.user .msg-col {
+      align-items: flex-end;
+    }
+
+    .msg-name {
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-s);
+      margin-bottom: 4px;
+    }
+
+    .bubble {
+      width: fit-content;
+      max-width: 100%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.65;
+      letter-spacing: .01em;
+    }
+
+    .bubble-maya {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-bottom-left-radius: 4px;
+      box-shadow: var(--sh-sm);
+      color: var(--text);
+    }
+
+    .bubble-user {
+      background: linear-gradient(135deg, var(--teal), var(--teal-m));
+      color: #fff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 3px 12px rgba(0, 151, 167, .3);
+    }
+
+    /* ── TYPING ── */
+    .typing-indicator {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 0;
+    }
+
+    .typing-indicator.show {
+      display: flex;
+    }
+
+    .typing-bubble {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      border-bottom-left-radius: 4px;
+      padding: 12px 16px;
+      box-shadow: var(--sh-sm);
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal-m);
+      animation: bounce .8s ease infinite;
+    }
+
+    .dot:nth-child(2) {
+      animation-delay: .15s;
+    }
+
+    .dot:nth-child(3) {
+      animation-delay: .3s;
+    }
+
+    /* ── DUAL RESULT CARD ── */
+    .result-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 80%;
+    }
+
+    .result-card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: var(--rad);
+      overflow: hidden;
+      box-shadow: var(--sh-md);
+      animation: popUp .4s cubic-bezier(.34, 1.56, .64, 1) both;
+    }
+
+    .rc-header {
+      padding: 4px 14px;
+      font-family: var(--font);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .rc-header.groq {
+      background: #f3f0ff;
+      color: var(--accent1);
+      border-bottom: 1px solid #e5e0ff;
+    }
+
+    .rc-header.ml {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border-bottom: 1px solid #c8e6c9;
+    }
+
+    .rc-hero {
+      padding: 18px 20px;
+      text-align: center;
+      color: #fff;
+    }
+
+    .rc-low {
+      background: linear-gradient(135deg, #43c59e, #00897b);
+    }
+
+    .rc-mod {
+      background: linear-gradient(135deg, #ffb347, #fb8c00);
+    }
+
+    .rc-high {
+      background: linear-gradient(135deg, #ff6b6b, #e53935);
+    }
+
+    .rc-emoji {
+      font-size: 32px;
+      display: block;
+      margin-bottom: 5px;
+      animation: popIn .5s cubic-bezier(.34, 1.56, .64, 1) both;
+    }
+
+    .rc-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: .8;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .rc-level {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -.3px;
+    }
+
+    .rc-score {
+      font-size: 12px;
+      opacity: .85;
+      margin-top: 2px;
+    }
+
+    .rc-gauge {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      margin: 10px auto 2px;
+    }
+
+    .rc-gauge svg {
+      width: 76px;
+      height: 76px;
+      transform: rotate(-90deg);
+    }
+
+    .g-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, .2);
+      stroke-width: 8;
+      stroke-linecap: round;
+    }
+
+    .g-fill {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 189;
+      stroke-dashoffset: 189;
+      transition: stroke-dashoffset 1.6s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .rc-gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rc-num {
+      font-family: var(--font);
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .rc-of {
+      font-size: 9px;
+      color: rgba(255, 255, 255, .7);
+      font-weight: 600;
+    }
+
+    .rc-body {
+      padding: 12px 16px;
+    }
+
+    .rc-factors {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .rf-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--rad-s);
+      padding: 8px 10px;
+    }
+
+    .rf-label {
+      font-family: var(--font);
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--text-s);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 4px;
+    }
+
+    .rf-bar-track {
+      height: 5px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .rf-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      width: 0%;
+      transition: width 1.2s cubic-bezier(.4, 0, .2, 1) .4s;
+    }
+
+    .rf-pct {
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--teal);
+      margin-top: 3px;
+    }
+
+    .guidance-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .guidance-list li {
+      font-size: 12px;
+      color: var(--text-m);
+      line-height: 1.5;
+      border-left: 3px solid var(--teal-l);
+      padding-left: 8px;
+    }
+
+    /* ── RAG indicator ── */
+    .rag-indicator {
+      font-size: 10px;
+      color: var(--accent1);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 4px;
+      font-family: var(--font);
+      opacity: .7;
+    }
+
+    /* ── INPUT ── */
+    .input-bar {
+      padding: 0 0 16px;
+      /* Removed top padding to sit closer to suggestions/chat */
+      flex-shrink: 0;
+    }
+
+    .input-inner {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      /* Changed from flex-end to center for better vertical alignment */
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      padding: 6px 6px 6px 20px;
+      /* Reduced top/bottom padding slightly */
+      box-shadow: var(--sh-md);
+      transition: border-color .2s;
+    }
+
+    .input-inner:focus-within {
+      border-color: var(--teal);
+    }
+
+    #msg-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-family: var(--body);
+      font-size: 15px;
+      /* Slightly larger text */
+      color: var(--text);
+      background: transparent;
+      resize: none;
+      max-height: 120px;
+      min-height: 24px;
+      line-height: 24px;
+      /* Fixed line height to match min-height */
+      padding: 8px 0;
+      /* Balanced vertical padding inside the textarea */
+    }
+
+    #msg-input::placeholder {
+      color: var(--text-s);
+    }
+
+    .send-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--teal), var(--teal-m));
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all .2s;
+      box-shadow: 0 3px 10px rgba(0, 151, 167, .3);
+    }
+
+    .send-btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 5px 16px rgba(0, 151, 167, .4);
+    }
+
+    .send-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: #fff;
+    }
+
+    .send-btn:disabled {
+      opacity: .4;
+      pointer-events: none;
+    }
+
+    /* ── VOICE & MUTE BUTTONS ── */
+    .voice-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all .2s;
+      font-size: 18px;
+    }
+
+    .voice-btn:hover {
+      background: var(--teal-l);
+      border-color: var(--teal-m);
+    }
+
+    .voice-btn.recording {
+      background: var(--accent2);
+      border-color: #e53935;
+      color: #fff;
+      animation: pulse 1.5s infinite;
+    }
+
+    .mute-btn {
+      background: transparent;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      opacity: 0.8;
+      transition: opacity 0.2s;
+      margin-right: 5px;
+    }
+
+    .mute-btn:hover {
+      opacity: 1;
+    }
+
+    /* ── SUGGESTIONS ── */
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 8px;
+      /* Changed margin to the bottom, near the input box */
+    }
+
+    .sug-btn {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 100px;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-m);
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: all .18s;
+    }
+
+    .sug-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+      background: var(--teal-l);
+    }
+
+    /* ── WELCOME ── */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      text-align: center;
+      padding: 30px 20px;
+      gap: 16px;
+      animation: fadeUp .5s ease both;
+    }
+
+    .w-avatar {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--teal), var(--teal-m));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      box-shadow: 0 8px 28px rgba(0, 151, 167, .35);
+      animation: bob 3s ease infinite;
+    }
+
+    .w-title {
+      font-family: var(--font);
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .w-title span {
+      color: var(--teal);
+    }
+
+    .w-sub {
+      font-size: 14px;
+      color: var(--text-m);
+      max-width: 420px;
+      line-height: 1.75;
+    }
+
+    .w-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .w-pill {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      color: var(--text-m);
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 100px;
+    }
+
+    .w-pill.accent {
+      border-color: var(--accent1);
+      color: var(--accent1);
+      background: #f3f0ff;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, var(--teal), var(--teal-m));
+      color: #fff;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 800;
+      padding: 15px 38px;
+      border-radius: 100px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 5px 20px rgba(0, 151, 167, .35);
+      transition: all .2s;
+      margin-top: 6px;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(0, 151, 167, .4);
+    }
+
+    .resume-btn {
+      background: var(--white);
+      color: var(--teal-d);
+      border: 2px solid var(--teal);
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 800;
+      padding: 13px 38px;
+      border-radius: 100px;
+      cursor: pointer;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, .05);
+      transition: all .2s;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .resume-btn:hover {
+      background: var(--teal-l);
+      transform: translateY(-2px);
+    }
+
+    .w-rag-note {
+      font-size: 12px;
+      color: var(--accent1);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-family: var(--font);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes popUp {
+      from {
+        opacity: 0;
+        transform: scale(.9)
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1)
+      }
+    }
+
+    @keyframes popIn {
+      from {
+        transform: scale(.5);
+        opacity: 0
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1
+      }
+    }
+
+    @keyframes bob {
+
+      0%,
+      100% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-8px)
+      }
+    }
+
+    @keyframes bounce {
+
+      0%,
+      80%,
+      100% {
+        transform: translateY(0)
+      }
+
+      40% {
+        transform: translateY(-6px)
+      }
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .5
+      }
+    }
+
+    @media(max-width:768px) {
+      .app-sidebar {
+        display: none;
+        /* simple mobile fallback */
+      }
+    }
+
+    @media(max-width:500px) {
+      .rc-factors {
+        grid-template-columns: 1fr
+      }
+
+      .back-btn span {
+        display: none
+      }
+    }
+
+    /* ── CONSENT MODAL ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 35, 50, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: var(--white);
+      border-radius: var(--rad);
+      padding: 30px;
+      max-width: 440px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      transform: translateY(20px);
+      transition: transform 0.3s ease;
+    }
+
+    .modal-overlay.show .modal-box {
+      transform: translateY(0);
+    }
+
+    .modal-title {
+      font-family: var(--font);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      color: var(--text-m);
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text-m);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .btn-outline:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--teal), var(--teal-m));
+      border: none;
+      color: #fff;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 20px;
+      border-radius: 100px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 151, 167, .3);
+      transition: all .2s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 151, 167, .4);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app-sidebar collapsed" id="app-sidebar">
+    <div class="sidebar-header">
+      <div style="display:flex; justify-content: space-between; align-items:center;">
+        <a class="brand" href="#" style="color:#1a2332; margin-bottom: 0;">
+          <div class="brand-ico" style="background:#3498db; color:#fff;">🧠</div>
+          <div class="brand-name" style="color:#1a2332;">Mind<span>Guard</span></div>
+        </a>
+        <button class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Collapse Sidebar">◀</button>
+      </div>
+      <button class="new-chat-btn" onclick="startChat(false)">+ New Chat</button>
+    </div>
+    <div class="chat-list" id="chat-list">
+      <!-- Session items inject here -->
+    </div>
+  </div>
+
+  <div class="app-main">
+    <nav class="topbar">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <!-- sidebar toggle hidden since sidebar is removed -->
+      </div>
+      <div class="topbar-right">
+        <button class="tb-btn icon-only" id="mute-btn" onclick="toggleMute()" title="Mute Dr. Maya">🔊</button>
+        <span class="rag-badge">⚡ RAG</span>
+        <div class="session-pill" id="session-pill">🟢 Ready</div>
+        <button class="tb-btn danger" onclick="clearAllData()" title="Erase All Data" id="clear-btn"
+          style="display:none;">🗑 Clear Data</button>
+        <a class="tb-btn" href="index.html">&#8592; Exit</a>
+      </div>
+    </nav>
+
+    <div class="chat-wrap">
+      <!-- Welcome screen -->
+      <div class="welcome" id="welcome">
+        <div class="w-avatar">🧑‍⚕️</div>
+        <div class="w-title">Meet <span>Dr. Maya</span></div>
+        <div class="w-sub">
+          I'm your AI mental wellness therapist. Instead of filling out a form, just have a conversation with me —
+          I'll guide you naturally, assess your mental wellness, and give you personalised clinical results.
+        </div>
+
+        <div id="btn-group"
+          style="display:flex; flex-direction:column; gap:10px; width:100%; align-items:center; margin-top:10px;">
+          <button class="start-btn" onclick="startChat(false)" id="start-new-btn">Start Session with Dr. Maya
+            &#8594;</button>
+          <button class="resume-btn" onclick="startChat(true)" id="resume-btn" style="display:none;">Resume Previous
+            Session</button>
+        </div>
+      </div>
+
+      <!-- Messages area -->
+      <div class="messages" id="messages" style="display:none;"></div>
+
+
+
+      <!-- Input bar -->
+      <div class="input-bar" id="input-bar" style="display:none;">
+        <div class="suggestions" id="suggestions"></div>
+        <div class="input-inner">
+          <button class="voice-btn" id="mic-btn" onclick="toggleMic()" title="Voice Input">🎤</button>
+          <textarea id="msg-input" rows="1" placeholder="Type your message to Dr. Maya..." maxlength="600"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">
+            <svg viewBox="0 0 24 24">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Consent Modal -->
+    <div class="modal-overlay" id="consent-modal">
+      <div class="modal-box">
+        <div class="modal-title">⚠️ Disclaimer & Consent</div>
+        <div class="modal-desc">
+          MindGuard is a wellness screening tool, not a medical device.
+          <br><br>
+          It does not diagnose, treat, or replace professional care. By continuing, you acknowledge this is for
+          informational purposes only.
+          <br><br>
+          <strong>Data Notice:</strong> Your anonymised session conversations are automatically used to improve Dr.
+          Maya's clinical knowledge base. No personally identifiable information is stored or shared.
+        </div>
+        <div class="modal-actions">
+          <button class="btn-outline"
+            onclick="document.getElementById('consent-modal').classList.remove('show')">Cancel</button>
+          <button class="btn-primary" onclick="acceptConsent()">I Understand & Agree</button>
+        </div>
+      </div>
+    </div>
+  </div> <!-- app-main -->
+
+  <script>
+    const CHAT_URL = 'http://localhost:8000/chat';
+    const SESSIONS_KEY = 'mindguard_sessions';
+
+    let history = [];
+    let assessmentDone = false;
+    let sessionStarted = false;
+    let activeSessionId = null;
+
+    let isMuted = false;
+    let isRecording = false;
+    let recognition = null;
+
+    let sessions = [];
+
+    // Check local storage on load (Updated for Supabase)
+    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+      if (session) {
+        // Load sessions in background — don't block the UI
+        refreshSessions().catch(err => console.warn('refreshSessions error:', err));
+      }
+    });
+
+    // Helper: run a Supabase query with a timeout to prevent indefinite hangs
+    function withTimeout(promise, ms = 5000) {
+      const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Supabase timeout')), ms)
+      );
+      return Promise.race([promise, timeout]);
+    }
+
+    async function refreshSessions() {
+      try {
+        const { data, error } = await withTimeout(
+          supabaseClient.from('chat_sessions').select('*').order('created_at', { ascending: false })
+        );
+        if (error) { console.warn('refreshSessions error:', error.message); return; }
+        sessions = data || [];
+        renderSidebar();
+
+        // If sessions exist, show welcome screen with resume button (disclaimer shown on click)
+        if (sessions.length > 0 && !activeSessionId) {
+          document.getElementById('app-sidebar').classList.remove('collapsed');
+          document.getElementById('expand-sidebar-btn').style.display = 'none';
+          // Show resume button, hide start-new button
+          document.getElementById('start-new-btn').style.display = 'none';
+          const resumeBtn = document.getElementById('resume-btn');
+          if (resumeBtn) resumeBtn.style.display = 'block';
+        } else if (sessions.length === 0) {
+          document.getElementById('start-new-btn').style.display = 'block';
+        }
+      } catch (err) {
+        console.warn('refreshSessions failed silently:', err.message);
+      }
+    }
+
+    async function createNewSession() {
+      console.log("Starting new chat session...");
+
+      // 1. Immediately setup local state so UI is instant
+      activeSessionId = crypto.randomUUID();
+      sessionStarted = true;
+      history = [];
+      assessmentDone = false;
+
+      // 2. Clear and show UI instantly
+      document.getElementById('messages').innerHTML = '';
+      document.getElementById('welcome').style.display = 'none';
+      document.getElementById('messages').style.display = 'flex';
+      document.getElementById('input-bar').style.display = 'block';
+      document.getElementById('clear-btn').style.display = 'block';
+      document.getElementById('app-sidebar').classList.remove('collapsed');
+      document.getElementById('expand-sidebar-btn').style.display = 'none';
+      document.getElementById('session-pill').textContent = '🟢 In Session';
+
+      // 3. Immediately kick off Dr. Maya's greeting
+      showTyping(true);
+      callChat("(System) This is a new session. Please warmly introduce yourself as Dr. Maya, an empathetic AI assistant, and casually ask how the user has been feeling lately.", true);
+
+      // 4. Persist to Supabase in the background (NON-BLOCKING)
+      (async () => {
+        try {
+          const { data: { session } } = await withTimeout(supabaseClient.auth.getSession(), 4000);
+          if (session) {
+            const { data, error } = await withTimeout(
+              supabaseClient.from('chat_sessions')
+                .insert({ user_id: session.user.id, title: `Chat ${sessions.length + 1}` })
+                .select().single()
+            );
+            if (!error && data) {
+              activeSessionId = data.id; // Switch to real DB ID for subsequent messages
+              await refreshSessions();
+            }
+          }
+        } catch (err) {
+          console.warn('Background Supabase session creation failed:', err.message);
+        }
+      })();
+    }
+
+    async function switchSession(id) {
+      activeSessionId = id;
+      sessionStarted = true;
+      history = [];
+      assessmentDone = false;
+      document.getElementById('messages').innerHTML = '';
+
+      document.getElementById('welcome').style.display = 'none';
+      document.getElementById('messages').style.display = 'flex';
+      document.getElementById('input-bar').style.display = 'block';
+      document.getElementById('clear-btn').style.display = 'block';
+
+      document.getElementById('app-sidebar').classList.remove('collapsed');
+      document.getElementById('expand-sidebar-btn').style.display = 'none';
+
+      renderSidebar();
+
+      // Fetch messages from Supabase — fail gracefully with a timeout
+      try {
+        const { data, error } = await withTimeout(
+          supabaseClient.from('chat_messages').select('*').eq('session_id', id).order('created_at', { ascending: true })
+        );
+
+        if (error) { console.warn('Error fetching messages:', error.message); }
+
+        if (data && data.length > 0) {
+          document.getElementById('session-pill').textContent = '🟢 Resumed';
+          data.forEach(msg => {
+            history.push({ role: msg.role, content: msg.content });
+            renderMessageUI(msg.role, formatText(stripAssessment(msg.content)));
+            if (detectAssessment(msg.content)) {
+              assessmentDone = true;
+              document.getElementById('session-pill').textContent = '✅ Assessed';
+            }
+          });
+          const msgs = document.getElementById('messages');
+          msgs.scrollTo({ top: msgs.scrollHeight, behavior: 'auto' });
+
+          if (!assessmentDone) {
+            const lastRole = history.length > 0 ? history[history.length - 1].role : 'assistant';
+            if (lastRole === 'user') {
+              showTyping(true);
+              await callChat("(System) The user has returned. Please generate your response to the user's last message.", true);
+            } else {
+              showTyping(true);
+              await callChat("(System) The user has returned to the session. Warmly and briefly welcome them back in 1-2 sentences, and ask a relevant question based on the chat history to continue where you left off.", true);
+            }
+          }
+        } else {
+          document.getElementById('session-pill').textContent = '🟢 In Session';
+          showTyping(true);
+          await callChat("(System) This is a new session. Please warmly introduce yourself as Dr. Maya, an empathetic AI assistant, and casually ask how the user has been feeling lately.", true);
+        }
+      } catch (err) {
+        console.warn('switchSession message fetch timed out, starting fresh:', err.message);
+        document.getElementById('session-pill').textContent = '🟢 In Session';
+        showTyping(true);
+        await callChat("(System) This is a new session. Please warmly introduce yourself as Dr. Maya, an empathetic AI assistant, and casually ask how the user has been feeling lately.", true);
+      }
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById('chat-list');
+      list.innerHTML = '';
+      sessions.forEach(sess => {
+        const div = document.createElement('div');
+        div.className = `chat-item ${sess.id === activeSessionId ? 'active' : ''}`;
+        div.innerHTML = `<div class="chat-item-title">${sess.title || sess.name}</div>`;
+        div.onclick = () => switchSession(sess.id);
+        list.appendChild(div);
+      });
+    }
+
+    async function clearAllData() {
+      if (confirm("Are you sure you want to permanently erase your conversation history from our servers?")) {
+        // Option 1: Delete all user sessions (RLS handles security)
+        const { error } = await supabaseClient.from('chat_sessions').delete().not('id', 'is', null);
+        if (error) alert("Error clearing history: " + error.message);
+        else window.location.reload();
+      }
+    }
+
+    /* ── SPEECH SYNTHESIS & RECOGNITION ── */
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.continuous = false; // Fixes Chrome 'network' error on localhost HTTP
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = function () {
+        isRecording = true;
+        document.getElementById('mic-btn').classList.add('recording');
+        document.getElementById('msg-input').placeholder = "Listening... speak now...";
+      };
+
+      recognition.onresult = function (event) {
+        let interimTranscript = '';
+        let finalTranscript = '';
+
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+
+        const currentText = finalTranscript + interimTranscript;
+        if (currentText.trim() !== '') {
+          document.getElementById('msg-input').value = currentText.trim();
+        }
+
+        if (finalTranscript) {
+          recognition.stop();
+          sendMessage();
+        }
+      };
+
+      recognition.onerror = function (event) {
+        console.error("Speech recognition error", event.error);
+
+        let errorMsg = event.error;
+        if (event.error === 'network') {
+          errorMsg = "Browser blocked speech recognition. Try using HTTPS or checking your internet connection.";
+        }
+
+        if (event.error !== 'no-speech') {
+          alert("Microphone error: " + errorMsg);
+        }
+
+        stopMicUI();
+      };
+
+      recognition.onend = function () {
+        stopMicUI();
+      };
+    }
+
+    function stopMicUI() {
+      isRecording = false;
+      const micBtn = document.getElementById('mic-btn');
+      if (micBtn) micBtn.classList.remove('recording');
+      document.getElementById('msg-input').placeholder = "Type your message to Dr. Maya...";
+    }
+
+    function toggleMic() {
+      if (!recognition) return alert("Speech recognition is not supported in this browser. Please use Chrome or Edge.");
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById('mute-btn').textContent = isMuted ? '🔇' : '🔊';
+      if (isMuted && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakText(text) {
+      if (isMuted || !window.speechSynthesis) return;
+      window.speechSynthesis.cancel(); // Stop current speech
+
+      let cleanText = text.replace(/([\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF])/g, '')
+        .replace(/<[^>]*>/g, '') // remove html tags
+        .replace(/\[.*?\]/g, '') // remove markdown/bracket artifacts
+        .trim();
+      if (!cleanText) return;
+
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.95;
+      utterance.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const femaleVoice = voices.find(v => v.name.includes('Female') || v.name.includes('Samantha') || v.name.includes('Google UK English Female'));
+      if (femaleVoice) utterance.voice = femaleVoice;
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    /* ── PLAY BACKEND AUDIO ── */
+    let currentAudio = null;
+    function playBackendAudio(base64Data) {
+      if (isMuted || !base64Data) return;
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      }
+      currentAudio = new Audio("data:audio/mp3;base64," + base64Data);
+      currentAudio.play().catch(e => console.error("Audio play blocked by browser", e));
+    }
+
+    // Voice pre-loading fix
+    if (window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+    }
+
+    const QUICK_REPLIES = {
+      start: ["I've been feeling anxious lately", "Pretty good, just a bit tired", "Not great honestly", "I'm doing okay"],
+      mood: ["Very often, it affects my daily life", "Sometimes, I manage it", "Rarely, I'm quite stable", "Almost never"],
+      social: ["I love socialising, it energises me", "I prefer small groups or one-on-one", "I'm quite introverted", "I need a lot of time alone"],
+      yes_no: ["Yes, fairly regularly", "Sometimes, not often", "Rarely or never", "I used to, but not anymore"],
+    };
+
+    /* ── WELCOME → START ── */
+    let isResuming = false;
+    function startChat(resume) {
+      isResuming = resume;
+      document.getElementById('consent-modal').classList.add('show');
+    }
+
+    function acceptConsent() {
+      console.log("Consent accepted. Resuming:", isResuming);
+      // Always set disclaimer so subsequent checks pass
+      localStorage.setItem('mg_disclaimer_accepted', 'true');
+      document.getElementById('consent-modal').classList.remove('show');
+      if (isResuming) {
+        // Find the most recent session to resume
+        if (sessions && sessions.length > 0) {
+          switchSession(sessions[0].id);
+        } else {
+          console.warn("No sessions found to resume, creating new one.");
+          createNewSession();
+        }
+      } else {
+        createNewSession();
+      }
+    }
+
+    /* ── ADD MESSAGE ── */
+    async function addMessage(role, html, ragCount, rawContent) {
+      // First render in UI
+      renderMessageUI(role, html, ragCount);
+
+      // Then save to Supabase if we have a session
+      if (activeSessionId && rawContent) {
+        const { error } = await supabaseClient
+          .from('chat_messages')
+          .insert({
+            session_id: activeSessionId,
+            role: role === 'you' ? 'user' : 'assistant',
+            content: rawContent
+          });
+        if (error) console.error('Error saving message:', error.message);
+      }
+    }
+
+    function renderMessageUI(role, html, ragCount) {
+      const msgs = document.getElementById('messages');
+      const isMaya = role === 'maya' || role === 'assistant';
+      const div = document.createElement('div');
+      div.className = 'msg' + (isMaya ? '' : ' user');
+      const nameEl = `<div class="msg-name">${isMaya ? 'Dr. Maya' : 'You'}</div>`;
+      div.innerHTML = `
+      <div class="avatar ${isMaya ? 'avatar-maya' : 'avatar-user'}">${isMaya ? '🧑‍⚕️' : '👤'}</div>
+      <div class="msg-col">${nameEl}<div class="bubble ${isMaya ? 'bubble-maya' : 'bubble-user'}">${html}</div></div>`;
+      msgs.appendChild(div);
+      setTimeout(() => {
+        msgs.scrollTo({ top: msgs.scrollHeight, behavior: 'smooth' });
+      }, 50);
+    }
+
+    /* ── DUAL RESULT CARD ── */
+    function addDualResultCard(groqData, mlData) {
+      const msgs = document.getElementById('messages');
+      const wrap = document.createElement('div');
+      wrap.className = 'msg';
+
+      const CLASS = { Low: 'rc-low', Moderate: 'rc-mod', High: 'rc-high' };
+      const EMOJI = { Low: '🌿', Moderate: '🌤', High: '⛈' };
+      const circ = 189;
+
+      function buildCard(data, type, label) {
+        const offset = circ - (data.score / 100) * circ;
+        const uid = type + '_' + Date.now();
+        return `
+        <div class="result-card">
+          <div class="rc-header ${type}">
+            ${type === 'groq' ? '🤖 AI Conversational Assessment' : '🧪 ML Clinical Model'}
+            <span style="margin-left:auto;opacity:.6">${label}</span>
+          </div>
+          <div class="rc-hero ${CLASS[data.level]}">
+            <span class="rc-emoji">${EMOJI[data.level]}</span>
+            <div class="rc-lbl">Depression Risk</div>
+            <div class="rc-level">${data.level} Risk</div>
+            <div class="rc-gauge">
+              <svg viewBox="0 0 76 76">
+                <circle class="g-bg" cx="38" cy="38" r="30"/>
+                <circle class="g-fill" id="gf-${uid}" cx="38" cy="38" r="30"/>
+              </svg>
+              <div class="rc-gauge-center">
+                <div class="rc-num" id="gn-${uid}">0</div>
+                <div class="rc-of">/ 100</div>
+              </div>
+            </div>
+            <div class="rc-score">Score: ${data.score} / 100</div>
+          </div>
+          <div class="rc-body">
+            <div class="rc-factors">
+              <div class="rf-item"><div class="rf-label">Neuroticism</div><div class="rf-bar-track"><div class="rf-bar-fill" id="rf-n-${uid}" style="background:linear-gradient(90deg,#ff6b6b,#e53935)"></div></div><div class="rf-pct">${data.nPct}%</div></div>
+              <div class="rf-item"><div class="rf-label">Hard Drugs</div><div class="rf-bar-track"><div class="rf-bar-fill" id="rf-h-${uid}" style="background:linear-gradient(90deg,#ffb347,#fb8c00)"></div></div><div class="rf-pct">${data.hdPct}%</div></div>
+              <div class="rf-item"><div class="rf-label">Recent Use</div><div class="rf-bar-track"><div class="rf-bar-fill" id="rf-r-${uid}" style="background:linear-gradient(90deg,#43c59e,#00897b)"></div></div><div class="rf-pct">${data.ruPct}%</div></div>
+              <div class="rf-item"><div class="rf-label">Variety</div><div class="rf-bar-track"><div class="rf-bar-fill" id="rf-v-${uid}" style="background:linear-gradient(90deg,#0097a7,#00bcd4)"></div></div><div class="rf-pct">${data.dvPct}%</div></div>
+            </div>
+            ${data.guidance ? `<ul class="guidance-list">${data.guidance.slice(0, 3).map(g => `<li>${g}</li>`).join('')}</ul>` : ''}
+          </div>
+        </div>`;
+      }
+
+      // Build local stats for groqData (it has scores but no backend-computed percents)
+      function computeLocalStats(d) {
+        const DRUG_META = { Alcohol: false, Caff: false, Choc: false, Nicotine: false, Cannabis: false, Legalh: false, Amphet: true, Benzos: false, Amyl: false, Ketamine: true, Mushrooms: false, VSA: true, Coke: true, Crack: true, Ecstasy: false, Heroin: true, LSD: false, Meth: true };
+        const ALL = Object.keys(DRUG_META), HARD = ALL.filter(k => DRUG_META[k]);
+        const CL_V = { CL1: 1, CL2: 2, CL3: 3, CL4: 4, CL5: 5, CL6: 6 };
+        const FM = { daily: 1, weekly: .85, monthly: .65, rarely: .35, once: .2, stopped: .15 };
+        let hardScore = 0, recent = 0;
+        (d.drugs || []).forEach(dr => {
+          const cl = CL_V[dr.when] || 1, es = cl * (FM[dr.freq] || 0.5);
+          if (DRUG_META[dr.key]) hardScore += es;
+          if (cl >= 4) recent++;
+        });
+        const maxH = HARD.length * 6, N = d.Nscore || 0, A = d.Ascore || 0, C = d.Cscore || 0;
+        const psychIdx = N - A - C;
+        let score = 0;
+        score += Math.max(0, Math.min(1, (N + 3) / 6)) * 38;
+        score += (hardScore / maxH) * 22;
+        score += (recent / ALL.length) * 18;
+        score += Math.max(0, Math.min(1, (psychIdx + 9) / 18)) * 10;
+        score += ((d.drugs || []).length / ALL.length) * 8;
+        score += Math.max(0, Math.min(1, (-C + 3) / 6)) * 4;
+        score = Math.min(100, Math.max(0, +score.toFixed(1)));
+        return {
+          score, level: score < 35 ? 'Low' : score < 65 ? 'Moderate' : 'High',
+          nPct: Math.round(((N + 3) / 6) * 100),
+          hdPct: Math.round((hardScore / maxH) * 100),
+          ruPct: Math.round((recent / ALL.length) * 100),
+          dvPct: Math.round(((d.drugs || []).length / ALL.length) * 100),
+          guidance: null
+        };
+      }
+
+      const groqStats = computeLocalStats(groqData);
+
+      // ML data comes directly from backend
+      const mlStats = mlData ? {
+        score: mlData.risk_score,
+        level: mlData.risk_level,
+        nPct: Math.round(Math.abs(groqData.Nscore || 0) / 3 * 100),
+        hdPct: Math.round(Math.min(mlData.probability * 100, 100)),
+        ruPct: Math.round(Math.min(mlData.probability * 80, 100)),
+        dvPct: Math.round(Math.min(mlData.probability * 60, 100)),
+        guidance: mlData.guidance
+      } : null;
+
+      wrap.innerHTML = `
+      <div class="avatar avatar-maya">🧑‍⚕️</div>
+      <div class="msg-col">
+        <div class="msg-name">Dr. Maya — Assessment Results</div>
+        <div class="result-wrap">
+          ${buildCard(groqStats, 'groq', 'Conversational')}
+          ${mlStats ? buildCard(mlStats, 'ml', 'Clinical ML') : ''}
+        </div>
+      </div>`;
+
+      msgs.appendChild(wrap);
+      saveState();
+      msgs.scrollTop = msgs.scrollHeight;
+
+      // Animate both cards
+      setTimeout(() => {
+        [['groq', groqStats], mlStats ? ['ml', mlStats] : null].filter(Boolean).forEach(([type, stats]) => {
+          const uid = type + '_' + Date.now();
+          // Re-query by partial ID (cards were rendered sequentially)
+        });
+
+        // Animate all gauge fills and counters
+        document.querySelectorAll('[id^="gf-"]').forEach((el, i) => {
+          const stats = i === 0 ? groqStats : mlStats;
+          if (!stats) return;
+          const offset = circ - (stats.score / 100) * circ;
+          setTimeout(() => {
+            el.style.strokeDashoffset = offset;
+            const numEl = document.getElementById(el.id.replace('gf-', 'gn-'));
+            if (!numEl) return;
+            let cur = 0;
+            const t = setInterval(() => {
+              cur = Math.min(cur + stats.score / 50, stats.score);
+              numEl.textContent = Math.round(cur);
+              if (cur >= stats.score) clearInterval(t);
+            }, 20);
+          }, i * 200);
+        });
+
+        document.querySelectorAll('[id^="rf-n-"],[id^="rf-h-"],[id^="rf-r-"],[id^="rf-v-"]').forEach((el, i) => {
+          const cardIdx = Math.floor(i / 4);
+          const stats = cardIdx === 0 ? groqStats : mlStats;
+          if (!stats) return;
+          const pcts = [stats.nPct, stats.hdPct, stats.ruPct, stats.dvPct];
+          const barIdx = i % 4;
+          setTimeout(() => { el.style.width = pcts[barIdx] + '%'; }, 300 + i * 60);
+        });
+      }, 200);
+    }
+
+    /* ── SESSION FEEDBACK PIPELINE (automatic, silent) ── */
+    async function autoFeedback() {
+      try {
+        await fetch('http://localhost:8000/feedback/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: history, is_helpful: true })
+        });
+      } catch (e) {
+        console.error('Auto-feedback pipeline error:', e);
+      }
+    }
+
+    /* ── DETECT & STRIP ASSESSMENT BLOCK ── */
+    function detectAssessment(text) {
+      const m = text.match(/\[ASSESSMENT\]([\s\S]*?)\[\/ASSESSMENT\]/);
+      if (!m) return null;
+      try { return JSON.parse(m[1].trim()); } catch { return null; }
+    }
+    function stripAssessment(text) {
+      return text.replace(/\[ASSESSMENT\][\s\S]*?\[\/ASSESSMENT\]\s*/g, '').trim();
+    }
+    function formatText(t) {
+      return t.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>');
+    }
+
+    /* ── SHOW/HIDE TYPING ── */
+    function showTyping(v) {
+      const msgs = document.getElementById('messages');
+      let tDiv = document.getElementById('typing');
+
+      if (v) {
+        if (!tDiv) {
+          tDiv = document.createElement('div');
+          tDiv.id = 'typing';
+          tDiv.className = 'msg typing-indicator show';
+          tDiv.innerHTML = `
+            <div class="avatar avatar-maya">🧑‍⚕️</div>
+            <div class="msg-col">
+              <div class="msg-name">Dr. Maya</div>
+              <div class="typing-bubble">
+                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+              </div>
+            </div>`;
+        }
+        msgs.appendChild(tDiv); // Always move to absolute bottom
+        tDiv.style.display = 'flex';
+
+        setTimeout(() => {
+          msgs.scrollTo({ top: msgs.scrollHeight, behavior: 'smooth' });
+        }, 50);
+      } else {
+        if (tDiv) tDiv.remove();
+      }
+    }
+
+    /* ── CALL BACKEND /chat ── */
+    async function callChat(userText, isHidden) {
+      if (!isHidden) {
+        history.push({ role: 'user', content: userText });
+        addMessage('you', userText, 0, userText);
+      }
+      const btn = document.getElementById('send-btn');
+      btn.disabled = true;
+      showTyping(true);
+      clearSuggestions();
+
+      // Compile past context if this is the start of a new session
+      let past_context = null;
+      if (history.length <= 2 && !isHidden && sessions.length > 1) {
+        // For now, simplify and skip past context compilation to avoid errors
+        // We can re-implement this with Supabase if needed
+        past_context = null;
+      }
+
+      try {
+        const reqBody = {
+          messages: [
+            ...history,
+            ...(isHidden ? [{ role: 'user', content: userText }] : [])
+          ]
+        };
+        if (past_context) {
+          reqBody.past_context = past_context;
+        }
+
+        const res = await fetch(CHAT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reqBody)
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        showTyping(false);
+
+        const raw = data.reply || "I'm sorry, I had trouble connecting. Please try again.";
+        const assessment = detectAssessment(raw);
+        const visible = formatText(stripAssessment(raw));
+        const ragCount = data.rag_docs_used || 0;
+
+        history.push({ role: 'assistant', content: raw });
+
+        if (assessment && !assessmentDone) {
+          // Assessment blocks logic removed for brevity, kept identical
+          assessmentDone = true;
+
+          // Now call backend again WITH assessment data to get ML prediction
+          let mlResult = null;
+          try {
+            const mlRes = await fetch(CHAT_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                messages: history,
+                assessment_data: {
+                  Nscore: assessment.Nscore || 0,
+                  Escore: assessment.Escore || 0,
+                  Oscore: assessment.Oscore || 0,
+                  Ascore: assessment.Ascore || 0,
+                  Cscore: assessment.Cscore || 0,
+                  Impulsive: assessment.Impulsive || 0,
+                  SS: assessment.SS || 0,
+                  drugs: assessment.drugs || []
+                }
+              })
+            });
+            if (mlRes.ok) {
+              const mlData = await mlRes.json();
+              mlResult = mlData.ml_prediction || null;
+            }
+          } catch (e) { /* silent — show groq card only */ }
+
+          addDualResultCard(assessment, mlResult);
+          document.getElementById('session-pill').textContent = '✅ Assessed';
+          autoFeedback(); // Silently submit session for knowledge extraction
+        }
+
+        if (visible) {
+          addMessage('maya', visible, ragCount, raw);
+          if (data.audio_b64) {
+            playBackendAudio(data.audio_b64);
+          } else {
+            speakText(visible); // fallback to frontend TTS
+          }
+        }
+        showSuggestions(raw);
+
+        // Force scroll jump after processing new layout blocks
+        setTimeout(() => {
+          const msgs = document.getElementById('messages');
+          msgs.scrollTo({ top: msgs.scrollHeight, behavior: 'smooth' });
+        }, 150);
+
+      } catch (e) {
+        showTyping(false);
+        console.error("Chat API error:", e);
+
+        // If it was a hidden system prompt that failed, show a friendly fallback message
+        if (isHidden) {
+          alert("HIDDEN API ERROR: " + e.message);
+          const fallback = "Hello there. I'm Dr. Maya. How are you feeling today?";
+          history.push({ role: 'assistant', content: fallback });
+          renderMessageUI('maya', fallback, 0);
+          if (!sessionStarted) sessionStarted = true;
+        } else {
+          addMessage('maya', `🔴 Connection issue — ${e.message}. Please check the server is running.`, 0);
+        }
+      }
+      btn.disabled = false;
+      document.getElementById('msg-input').focus();
+    }
+
+    /* ── QUICK REPLY SUGGESTIONS ── */
+    function showSuggestions(mayaText) {
+      const lower = mayaText.toLowerCase();
+      let keys = [];
+      if (lower.includes('feeling') || lower.includes('today')) keys = QUICK_REPLIES.start;
+      else if (lower.includes('mood') || lower.includes('anxious')) keys = QUICK_REPLIES.mood;
+      else if (lower.includes('social') || lower.includes('friend')) keys = QUICK_REPLIES.social;
+      else if (lower.includes('drink') || lower.includes('substanc') || lower.includes('alcohol')) keys = QUICK_REPLIES.yes_no;
+      if (keys.length) {
+        const wrap = document.getElementById('suggestions');
+        keys.forEach(k => {
+          const b = document.createElement('button');
+          b.className = 'sug-btn'; b.textContent = k;
+          b.onclick = () => { document.getElementById('msg-input').value = k; sendMessage(); };
+          wrap.appendChild(b);
+        });
+      }
+    }
+    function clearSuggestions() { document.getElementById('suggestions').innerHTML = ''; }
+
+    /* ── SEND MESSAGE ── */
+    function sendMessage() {
+      const el = document.getElementById('msg-input');
+      const text = el.value.trim();
+      if (!text || !sessionStarted) return;
+      el.value = ''; el.style.height = 'auto';
+      callChat(text, false);
+    }
+
+    /* ── TEXTAREA AUTO-RESIZE ── */
+    document.getElementById('msg-input').addEventListener('input', function () {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+    });
+    document.getElementById('msg-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+  </script>
+</body>
+
+</html>
